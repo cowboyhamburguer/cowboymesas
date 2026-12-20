@@ -311,11 +311,36 @@ async function tapTable(n) {
 
 function currentComanda(id) { return state.open.find((c) => c.id === id); }
 
+function whatsappUrl(text) {
+  const raw = window.COWBOY_CONFIG && window.COWBOY_CONFIG.WHATSAPP_NUMBER ? String(window.COWBOY_CONFIG.WHATSAPP_NUMBER) : "";
+  const phone = raw.replace(/\D/g, "");
+  return phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+function comandaOrderText(c) {
+  const joined = (c.joined_tables || []).length ? ` (junto com mesa ${c.joined_tables.join(", ")})` : "";
+  const lines = [
+    `*PEDIDO - MESA ${c.table_number}${joined}*`,
+    new Date().toLocaleString("pt-BR"),
+    ""
+  ];
+  for (const item of c.items || []) {
+    lines.push(`• *${item.qty}x ${item.name}* — ${money(CBLogic.itemLineTotal(item))}`);
+    if (item.observation) lines.push(`  ${item.observation}`);
+    if ((item.addons || []).length) {
+      lines.push(`  + ${item.addons.map((a) => `${a.name} (${money(a.price_cents)})`).join(", ")}`);
+    }
+  }
+  lines.push("", `*Total da mesa: ${money(CBLogic.subtotal(c.items))}*`);
+  return lines.join("\n");
+}
+
 function openComanda(id) {
   const c = currentComanda(id);
   if (!c) { closeModal(); renderMesas(); return; }
   const subtotal = CBLogic.subtotal(c.items);
   const joined = (c.joined_tables || []).length ? ` junto com a mesa ${(c.joined_tables).join(", ")}` : "";
+  const waOrderLink = c.items.length ? whatsappUrl(comandaOrderText(c)) : "#";
   const itemsHtml = c.items.length ? c.items.map((item) => `
     <div class="item-row">
       <div style="flex:1;min-width:0">
@@ -336,6 +361,7 @@ function openComanda(id) {
     <div class="line total-line"><span>Total</span><span class="v">${money(subtotal)}</span></div>
     ${errorSlot}
     <button class="btn primary big" type="button" onclick="openAddItems(${c.id})">Lançar item</button>
+    ${c.items.length ? `<a class="btn block btn-wa" href="${waOrderLink}" target="_blank" rel="noopener">Encaminhar pedido (WhatsApp)</a>` : `<button class="btn block btn-wa" type="button" disabled>Encaminhar pedido (WhatsApp)</button>`}
     <div class="btn-row">
       <button class="btn" type="button" onclick="openJoinTransfer(${c.id})">Juntar / transferir</button>
       <button class="btn danger" type="button" onclick="discardComanda(${c.id})">Descartar</button>
@@ -359,9 +385,19 @@ async function changeQty(comandaId, itemId, delta) {
 
 function discardComanda(id) {
   const c = currentComanda(id);
+  if (!c) { closeModal(); loadBase().then(renderMesas); return; }
   confirmModal("Descartar comanda?", `A comanda da mesa ${c.table_number} será apagada sem salvar venda no caixa.`, "Descartar", async () => {
     const deleted = await remove("comandas", `id=eq.${id}&status=eq.open`);
-    if (!deleted.length) throw new Error("Essa comanda já foi finalizada e não pode ser descartada.");
+    if (!Array.isArray(deleted) || !deleted.length) {
+      await loadBase(); renderMesas();
+      const existing = await api(`comandas?id=eq.${id}&select=status`).catch(() => []);
+      if (existing && existing[0] && existing[0].status === "closed") {
+        throw new Error("Essa comanda já foi finalizada e não pode ser descartada.");
+      }
+      closeModal();
+      toast("Essa comanda já tinha sido descartada.");
+      return;
+    }
     closeModal(); await loadBase(); renderMesas(); toast("Comanda descartada.");
   });
 }
@@ -443,33 +479,91 @@ async function tapMenuItem(menuId) {
   openBurgerBuilder(m);
 }
 
+const BURGER_OPTION_GROUPS = [
+  {
+    key: "bread",
+    label: "Tipo de pão",
+    options: ["Pão com gergelim", "Pão normal", "Pão crocante do cowboy"]
+  },
+  {
+    key: "meat",
+    label: "Carne de sua escolha",
+    options: ["Bovino (170g)", "Suíno (170g)", "Frango (170g)"]
+  },
+  {
+    key: "onion",
+    label: "Cebola",
+    options: ["Cebola roxa (crua)", "Caramelizada", "Duas cebolas", "Sem cebola"]
+  },
+  {
+    key: "sauce",
+    label: "Molho",
+    options: ["Molho da casa (verde)", "Molho cheddar", "Sem molho", "Dois molhos"]
+  }
+];
+
 function openBurgerBuilder(m) {
   const addons = state.addons.filter((a) => a.active);
+  const groupsHtml = BURGER_OPTION_GROUPS.map((g) => `
+    <div class="section-head" id="grp_${g.key}">
+      <div class="section-title">${esc(g.label)}</div>
+      <span class="req-badge" id="badge_${g.key}">Obrigatório</span>
+    </div>
+    ${g.options.map((opt) => `<label class="check-row"><span class="grow">${esc(opt)}</span><input type="radio" name="b_${g.key}" value="${esc(opt)}"></label>`).join("")}
+  `).join("");
   openModal(`
     ${modalHead(m.name)}
-    <p class="hint" style="text-align:left;padding:0">${money(m.price_cents)} · escolha adicionais se quiser</p>
+    <p class="hint" style="text-align:left;padding:0">${money(m.price_cents)} · monte o burger e escolha adicionais se quiser</p>
     <label>Quantidade</label>
     <div class="stepper" style="margin:4px 0">
       <button type="button" id="bMinus">−</button><div class="qty" id="bQty">1</div><button type="button" id="bPlus">+</button>
     </div>
-    <div class="section-title">Adicionais</div>
+    ${groupsHtml}
+    <div class="section-title">Turbine seu hambúrguer</div>
     ${addons.map((a) => `<label class="check-row"><input type="checkbox" class="addon-check" value="${a.id}"><span class="grow">${esc(a.name)}</span><strong style="color:var(--yellow)">+ ${money(a.price_cents)}</strong></label>`).join("")}
-    <label>Observação<input id="bObs" type="text" placeholder="Ex.: sem cebola, ponto da carne"></label>
+    <label>Observações<input id="bObs" type="text" placeholder="Alguma outra observação?"></label>
     ${errorSlot}
-    <button class="btn primary big" type="button" id="bAdd">Adicionar e continuar</button>
+    <button class="btn primary big" type="button" id="bAdd">Falta opção · ${money(m.price_cents)}</button>
     <div class="btn-row"><button class="btn ghost" type="button" onclick="renderAddItems()">Voltar</button></div>
   `);
   let qty = 1;
-  const show = () => { $("#bQty").textContent = qty; };
-  $("#bMinus").onclick = () => { qty = Math.max(1, qty - 1); show(); };
-  $("#bPlus").onclick = () => { qty = Math.min(99, qty + 1); show(); };
+  const selectedAddons = () => [...document.querySelectorAll(".addon-check:checked")]
+    .map((el) => state.addons.find((a) => a.id === Number(el.value)))
+    .filter(Boolean);
+  const missingGroups = () => BURGER_OPTION_GROUPS.filter((g) => !document.querySelector(`input[name="b_${g.key}"]:checked`));
+  const refreshState = () => {
+    $("#bQty").textContent = qty;
+    for (const g of BURGER_OPTION_GROUPS) {
+      const checked = document.querySelector(`input[name="b_${g.key}"]:checked`);
+      const badge = $(`#badge_${g.key}`);
+      if (badge) badge.classList.toggle("ok", Boolean(checked));
+    }
+    const addonsSum = selectedAddons().reduce((sum, a) => sum + (a.price_cents || 0), 0);
+    const total = (m.price_cents + addonsSum) * qty;
+    const missing = missingGroups();
+    $("#bAdd").textContent = missing.length
+      ? `Falta opção · ${money(total)}`
+      : `Adicionar e continuar · ${money(total)}`;
+  };
+  $("#bMinus").onclick = () => { qty = Math.max(1, qty - 1); refreshState(); };
+  $("#bPlus").onclick = () => { qty = Math.min(99, qty + 1); refreshState(); };
+  document.querySelectorAll('input[type="radio"][name^="b_"], .addon-check').forEach((el) => {
+    el.addEventListener("change", refreshState);
+  });
   $("#bAdd").onclick = async () => {
-    const chosen = [...document.querySelectorAll(".addon-check:checked")]
-      .map((el) => state.addons.find((a) => a.id === Number(el.value)))
-      .filter(Boolean)
-      .map((a) => ({ name: a.name, price_cents: a.price_cents }));
+    const missing = missingGroups();
+    if (missing.length) {
+      modalError(`Escolha: ${missing.map((g) => g.label).join(", ")}.`);
+      const first = $(`#grp_${missing[0].key}`);
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const chosenOptions = BURGER_OPTION_GROUPS.map((g) => document.querySelector(`input[name="b_${g.key}"]:checked`).value);
+    const extraObs = $("#bObs").value.trim();
+    const fullObs = extraObs ? `${chosenOptions.join(" · ")} · ${extraObs}` : chosenOptions.join(" · ");
+    const chosen = selectedAddons().map((a) => ({ name: a.name, price_cents: a.price_cents }));
     try {
-      await addItemToComanda(addState.comandaId, m, qty, chosen, $("#bObs").value.trim());
+      await addItemToComanda(addState.comandaId, m, qty, chosen, fullObs);
       toast(`${m.name} lançado. Pode continuar.`);
       renderAddItems();
     } catch (err) { modalError(err.message); }

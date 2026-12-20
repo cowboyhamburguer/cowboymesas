@@ -1,4 +1,4 @@
-const CACHE = "cowboy-mesas-v2";
+const CACHE = "cowboy-mesas-v3";
 const SHELL = [
   "./",
   "./index.html",

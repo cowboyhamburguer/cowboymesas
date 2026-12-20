@@ -125,9 +125,15 @@ button.item-row{cursor:pointer;min-height:58px}
 .item-row .price{color:var(--yellow);font-weight:800;white-space:nowrap}
 .qty-ctrl{display:flex;align-items:center;gap:8px}
 .qty-ctrl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--yellow);font-size:1.25rem;cursor:pointer}
-.check-row{display:flex;align-items:center;gap:12px;background:#0a0704;border:1px solid rgba(196,123,58,.3);border-radius:14px;padding:13px 14px;margin:8px 0;cursor:pointer;min-height:54px}
-.check-row input{width:24px;height:24px;accent-color:var(--yellow);flex-shrink:0}
+.check-row{display:flex;align-items:center;gap:12px;background:#0a0704;border:1px solid rgba(196,123,58,.3);border-radius:14px;padding:13px 14px;margin:8px 0;cursor:pointer;min-height:54px;transition:border-color .15s,background .15s}
+.check-row:has(input:checked){border-color:var(--yellow);background:#171107}
+.check-row input{width:24px;height:24px;accent-color:var(--yellow);flex-shrink:0;margin:0}
 .check-row .grow{flex:1}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 6px}
+.section-head .section-title{margin:0}
+.req-badge{background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.45);color:var(--yellow2);border-radius:999px;padding:2px 10px;font-size:.74rem;font-weight:700;white-space:nowrap}
+.req-badge.ok{background:rgba(126,224,138,.12);border-color:rgba(126,224,138,.45);color:var(--green)}
+.btn-wa{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:10px;border-color:rgba(126,224,138,.45);color:var(--green)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .pay-grid .btn{padding:16px 8px}

@@ -10,5 +10,6 @@
 // ============================================================
 window.COWBOY_CONFIG = {
   SUPABASE_URL: "https://sxuxyukcvphdzzdfhkdo.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_pWWaJqBOXNGDn70UxBOluw_x9slHYXQ"
+  SUPABASE_ANON_KEY: "sb_publishable_pWWaJqBOXNGDn70UxBOluw_x9slHYXQ",
+  WHATSAPP_NUMBER: "5564999723600"
 };
