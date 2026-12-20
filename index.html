@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a06">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cowboy Mesas">
+<title>Controle de Mesas Cowboy Burger</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="icons/logo.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<section id="setupView" class="auth-view hidden">
+  <div class="auth-card">
+    <img src="icons/logo.png" alt="Cowboy Burger" class="brand-logo">
+    <h1 class="western">COWBOY BURGER</h1>
+    <p class="subtitle">Controle de mesas e caixa</p>
+    <div class="notice">
+      <strong>Falta ligar o Supabase.</strong>
+      <p>Abra o arquivo <code>config.js</code>, preencha <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> com os dados do projeto e publique de novo. O passo a passo completo está no <code>README.md</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="pinView" class="auth-view hidden">
+  <form id="pinForm" class="auth-card">
+    <img src="icons/logo.png" alt="Cowboy Burger" class="brand-logo">
+    <h1 class="western">COWBOY BURGER</h1>
+    <p class="subtitle">Controle de mesas e caixa</p>
+    <label>Senha<input id="accessPassword" type="password" autocomplete="current-password" required placeholder="Digite a senha"></label>
+    <p id="pinError" class="error hidden"></p>
+    <button class="btn primary big" type="submit" id="pinBtn">Entrar</button>
+    <button class="btn ghost hidden" type="button" id="installBtnPin">Instalar aplicativo</button>
+  </form>
+</section>
+
+<main id="appView" class="hidden">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <img src="icons/logo.png" alt="Cowboy Burger" class="topbar-logo">
+      <div>
+        <h1 class="western">COWBOY BURGER</h1>
+        <p id="headerInfo">Controle de mesas e caixa</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn small ghost hidden" id="installBtn" type="button">Instalar</button>
+      <button class="btn small ghost" id="logoutBtn" type="button">Sair</button>
+    </div>
+  </header>
+
+  <section id="screenMesas" class="screen">
+    <div id="mesasSummary" class="summary-line"></div>
+    <div id="tablesGrid" class="tables-grid"></div>
+    <p class="hint">Toque numa mesa livre para abrir a comanda. Toque numa mesa amarela para ver ou lançar mais itens.</p>
+  </section>
+
+  <section id="screenCaixa" class="screen hidden">
+    <div class="segmented" id="periodTabs">
+      <button data-period="hoje" class="active" type="button">Hoje</button>
+      <button data-period="semana" type="button">Semana</button>
+      <button data-period="mes" type="button">Mês</button>
+      <button data-period="datas" type="button">Datas</button>
+    </div>
+    <div id="customDates" class="date-row hidden">
+      <label>De<input type="date" id="dateFrom"></label>
+      <label>Até<input type="date" id="dateTo"></label>
+      <button class="btn primary" id="applyDates" type="button">Aplicar</button>
+    </div>
+    <p id="caixaError" class="error hidden"></p>
+    <div id="caixaContent"></div>
+  </section>
+
+  <section id="screenCardapio" class="screen hidden">
+    <div class="segmented" id="menuTabs">
+      <button data-cat="burgers" class="active" type="button">Burgers</button>
+      <button data-cat="porcoes" type="button">Porções</button>
+      <button data-cat="bebidas" type="button">Bebidas</button>
+      <button data-cat="adicionais" type="button">Adicionais</button>
+    </div>
+    <div id="menuAdmin"></div>
+  </section>
+
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button data-screen="mesas" class="active" type="button">Mesas</button>
+    <button data-screen="caixa" type="button">Caixa</button>
+    <button data-screen="cardapio" type="button">Cardápio</button>
+    <button id="plusMesasBtn" class="plus" type="button">+ Mesas</button>
+  </nav>
+</main>
+
+<div id="modalRoot"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
